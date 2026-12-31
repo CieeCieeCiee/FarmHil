@@ -1542,47 +1542,6 @@ local function GetCastleRaid()
 	return nil
 end
 
-task.spawn(function()
-	while true do
-		if not PAUSE_AUTO_STORE then
-			pcall(function()
-				local gg = {}
-				for _, _v in {LocalPlayer.Backpack, LocalPlayer.Character} do
-					if _v then
-						for _, v in _v:GetChildren() do
-							if v.Name:find("Fruit") and v:IsA("Tool") then
-								local ori = v:GetAttribute("OriginalName") or v.Name
-								if not CheckItem(v.Name) and not CheckItem(ori) then
-									table.insert(gg, { tool = v, ori = ori, })
-								end
-							end
-						end
-					end
-				end
-				if #gg > 0 then
-					local sf = {}
-					local inv = CommF_:InvokeServer("getInventoryFruits")
-					if type(inv) == "table" then
-						for _, _v in inv do
-							if type(_v) == "table" and _v.Name then
-								sf[_v.Name] = true
-							end
-						end
-					end
-					for _, v in gg do
-						if not sf[v.ori] then
-							CommF_:InvokeServer("StoreFruit", v.ori, v.tool)
-							sf[v.ori] = true
-						end
-					end
-				end
-			end)
-		end
-		CommF_:InvokeServer("Cousin", "DLCBoxData")
-		task.wait(1)
-	end
-end)
-
 local materialMon, materialPos
 local function GetMaterialMon(material)
 	if not Character or not Character.PrimaryPart then
@@ -3262,203 +3221,19 @@ task.spawn(function()
 	end
 end)
 
-CAN_SPAWN_CAKE_PRINCE = true
-task.spawn(function()
-	while World.Sea3() do
-		if CAN_SPAWN_CAKE_PRINCE then
-			CommF_:InvokeServer("CakePrinceSpawner")
-		end
-		if GetMaterial("Bones") >= 50 then
-			CommF_:InvokeServer("Bones", "Buy", 1, 1)
-		end
-		task.wait(0.5)
-	end
-end)
-
 print("initialized")
 task.spawn(function()
-    print("main loop started")
+	print("main loop started")
 	while task.wait() do
-		if MeleeKaitunLogic() then
-			continue
-		end
-		if Config.CursedDualKatana and (function() local b = 0 for i in {"Tushita", "Yama"} do if CheckItem(i) then
-						LoadItem(i, "Sword")
-						for _, v in {LocalPlayer.Backpack, Character} do
-							if v.Name == i and v.ToolTip == "Sword" and v.Level.Value >= 350 then
-								b = b + 1
-							end
-						end
-					end
-				end
-				return b
-			end)() == 2
-			and LocalPlayer.Data.Level.Value >= 2200
-		then
-            LogChange("main_mode", "mode: cursed dual katana")
-			GetCDKLogic()
-		elseif Config.Saber and LocalPlayer.Data.Level.Value >= 200 and not CheckItem("Saber") then
-            LogChange("main_mode", "mode: saber")
-			GetSaber()
-		elseif World.Sea3() and ( (HasItem("Sweet Chalice") or HasItem("Sweet Chalice")) or (function() for _, v in {workspace.Enemies, ReplicatedStorage} do for _, v2 in v:GetChildren() do if v2.Name:find("indra") or v2.Name:find("Dough King") then
-								return true
-							end
-						end
-					end
-					return false
-				end)()
-			)
-		then
-            LogChange("main_mode", "mode: farm indra / dough king")
-			if (function() for _, v in {workspace.Enemies, ReplicatedStorage} do for _, v2 in v:GetChildren() do if v2.Name:find("indra") or v2.Name:find("Dough King") then
-								return true
-							end
-						end
-					end
-					return false
-				end)()
-			then
-				for _, v in {workspace.Enemies, ReplicatedStorage} do
-					for _, v2 in v:GetChildren() do
-						if (v2.Name:find("indra") or v2.Name:find("Dough King")) and v2:FindFirstChildOfClass("Humanoid") then
-							return KillMonster(v2.Name)
-						end
-					end
-				end
-			elseif HasItem("Sweet Chalice") then
-				local msg = CommF_:InvokeServer("CakePrinceSpawner")
-				if type(msg) == "string" and msg:find("defeat") then
-					pcall(FarmKataLogic)
-				end
-			elseif HasItem("God's Chalice") then
-				if (function() local b = 0 pcall(function() for _, v in workspace.Map["Boat Castle"].Summoner:GetChildren() do if v:IsA("Part") and v.Name == "Part" then
-									if v.Color ~= Color3.fromRGB(99, 95, 98) then
-										b = b + 1
-									end
-								end
-							end
-						end)
-						return b
-					end)() == 3
-				then
-					if not Character:FindFirstChild("God's Chalice") then
-                        LogChange("chalice_stage", "chalice: summoning boss")
-                        SetStatus("chalice | summoning boss")
-						EquipTool("God's Chalice")
-					end
-					pcall(firetouchinterest, workspace.Map["Boat Castle"].Summoner.Detection, Character.PrimaryPart)
-				else
-					if GetMaterial("Conjured Cocoa") >= 10 then
-						CommF_:InvokeServer("SweetChaliceNpc")
-					else
-						pcall(FarmMaterial, "Conjured Cocoa")
-					end
-				end
-			end
-		elseif LocalPlayer.Data.Level.Value >= 850 and not CheckItem("Warrior Helmet") then
-            LogChange("main_mode", "mode: bartilo quest")
-			DoBartiloQuest()
-		elseif Config.RaceV3 and LocalPlayer.Data.Level.Value >= 850 and LocalPlayer.Data.Beli.Value >= 500000 and GetRaceGrade() == "V1" and CheckItem("Warrior Helmet") then
-            LogChange("main_mode", "mode: race v2")
-			DoRaceV2()
-		elseif Config.RaceV3 and (LocalPlayer.Data.Level.Value >= 1000) and (LocalPlayer.Data.Beli.Value >= 2000000) and GetRaceGrade() == "V2" and GetSwanKilled() then
-            LogChange("main_mode", "mode: race v3")
-			DoRaceV3()
-		elseif Config.CursedDualKatana and World.Sea3() and GetElite() then
-            LogChange("main_mode", "mode: farm elite")
-			pcall(function()
-				for _, v2 in {workspace.Enemies, ReplicatedStorage} do
-					for _, v in v2:GetChildren() do
-						if v:IsA("Model") and v:GetAttribute("Level") and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
-							if table.find({"Tyrant of the Skies", "Diablo", "Urban", "Deandre"}, v.Name) then
-								if QuestController.CurrentQuest:find(v.Name) then
-									return KillMonster(v.Name)
-								else
-									CommF_:InvokeServer("EliteHunter")
-								end
-							end
-						end
-					end
-				end
-			end)
-		elseif Config.SkullGuitar and LocalPlayer.Data.Level.Value >= 2300 then
-            LogChange("main_mode", "mode: skull guitar")
-			GetSG()
-		elseif World.Sea3() and GetCastleRaid() and false then
-			SetStatus("farm castle raid")
-			if LocalPlayer:DistanceFromCharacter(Vector3.new(-5000, 350, -3035)) > 700 then
-				CommF_:InvokeServer("requestEntrance", Vector3.new(-5000, 350, -3035))
-			end
-			for _, v in workspace.Enemies:GetChildren() do
-				if v.PrimaryPart and v:FindFirstChild("Humanoid") and LocalPlayer:DistanceFromCharacter(v.WorldPivot.Position) <= 700 then
-					repeat
-						task.wait()
-						EquipWeapon()
-						Tween(v:GetPivot() * CFrame.new(0, 20, 10), 350)
-						Attack()
-					until not v or not v.PrimaryPart or not v:FindFirstChild("Humanoid") or v.Humanoid.Health <= 0
-				end
-				break
-			end
-		elseif World.Sea2() and workspace.Enemies:FindFirstChild("Factory") and false then
-			SetStatus("farm factory")
-			local coreEnemy = workspace.Enemies:FindFirstChild("Core")
-			if coreEnemy and coreEnemy.Humanoid.Health > 0 then
-				repeat
-					task.wait()
-					EquipWeapon()
-					Tween(coreEnemy.HumanoidRootPart.CFrame, 300)
-					Attack()
-				until coreEnemy.Humanoid.Health <= 0
-			end
-		elseif Config.CursedDualKatana and CheckYama() >= 30 and not CheckItem("Yama") then
-            LogChange("main_mode", "mode: get yama")
-			SetStatus("yama | unlocking")
-			GetYama()
-		elseif Config.CursedDualKatana and World.Sea3() and not CheckItem("Tushita") and CheckMonster("rip_indra") then
-            LogChange("main_mode", "mode: get tushita")
-
-			GetTushita()
-		elseif LocalPlayer.Data.Level.Value >= 700 and World.Sea1() then
-            LogChange("main_mode", "mode: unlock second sea")
-			UnlockSecondSea()
-		elseif LocalPlayer.Data.Level.Value >= 1500 and World.Sea2() then
-            LogChange("main_mode", "mode: unlock third sea")
-			UnlockThirdSea()
-		elseif World.Sea2() and CheckMonster("Darkbeard") then
-			KillMonster("Darkbeard")
+		if LocalPlayer.Data.Level.Value >= 1200 and World.Sea1() then
+			LogChange("main_mode", "mode: unlock second sea")
+			pcall(UnlockSecondSea)
 		else
-            LogChange("main_mode", "mode: farm level")
-            if not title.Text:find("^farm |") then
-                SetStatus("farm level | level " .. tostring(LocalPlayer.Data.Level.Value))
-            end
-			if World.Sea2() then
-				if HasItem("Hidden Key") and not CheckItem("Rengoku") then
-					EquipTool("Hidden Key")
-					Tween(CFrame.new(6571, 298, -6967), 300).Completed:Wait()
-					task.wait(1)
-				elseif HasItem("Library Key") and workspace.Map.IceCastle.Hall.LibraryDoor.PhoeyuDoor.Transparency == 0 then
-					CommF_:InvokeServer("OpenLibrary")
-					task.wait(1)
-				elseif HasItem("Water Key") and CommF_:InvokeServer("BuySharkmanKarate", true):find("lost") then
-					if TweenToMeleeBuyer("SharkmanKarate") then
-						CommF_:InvokeServer("BuySharkmanKarate", true)
-						CommF_:InvokeServer("BuySharkmanKarate")
-					end
-				end
-			elseif World.Sea3() then
-				if HasItem("Fire Essence") and CommF_:InvokeServer("BuyDragonTalon", true):find("your") then
-					if TweenToMeleeBuyer("DragonTalon") then
-						CommF_:InvokeServer("BuyDragonTalon", true)
-						CommF_:InvokeServer("BuyDragonTalon")
-					end
-				end
+			LogChange("main_mode", "mode: farm level")
+			if not title.Text:find("^farm |") then
+				SetStatus("farm level | level " .. tostring(LocalPlayer.Data.Level.Value))
 			end
-			if LocalPlayer.Data.Level.Value == MaxLevel then
-				pcall(FarmKataLogic)
-			else
-				pcall(FarmLevelLogic)
-			end
+			pcall(FarmLevelLogic)
 		end
 	end
 end)
