@@ -3247,15 +3247,16 @@ task.spawn(function()
 end)
 
 task.spawn(function()
-	while task.wait() do
-		if LocalPlayer.Data.Points.Value > 0 then
+	while task.wait(0.5) do
+		local points = LocalPlayer.Data.Points.Value
+		if points > 0 then
 			local Melee = LocalPlayer.Data.Stats.Melee.Level.Value
 			local Defense = LocalPlayer.Data.Stats.Defense.Level.Value
-			local Sword = LocalPlayer.Data.Stats.Sword.Level.Value
-			CommF_:InvokeServer("AddPoint","Melee",LocalPlayer.Data.Level.Value * 2 - Melee)
-			CommF_:InvokeServer("AddPoint","Defense",LocalPlayer.Data.Level.Value - Defense)
-			if Melee == MaxLevel and Defense == MaxLevel then
-				CommF_:InvokeServer("AddPoint","Sword",LocalPlayer.Data.Level.Value * 3 - MaxLevel * 2)
+
+			if Melee < MaxLevel then
+				CommF_:InvokeServer("AddPoint", "Melee", math.min(points, MaxLevel - Melee))
+			elseif Defense < MaxLevel then
+				CommF_:InvokeServer("AddPoint", "Defense", math.min(points, MaxLevel - Defense))
 			end
 		end
 	end
